@@ -9,13 +9,10 @@ import {
   Button,
   Dialog,
   TextField,
-  Accordion,
   Typography,
   DialogTitle,
   DialogActions,
   DialogContent,
-  AccordionSummary,
-  AccordionDetails,
 } from '@mui/material';
 
 import { Iconify } from 'src/components/iconify';
