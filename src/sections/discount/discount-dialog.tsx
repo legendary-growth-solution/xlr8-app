@@ -51,6 +51,14 @@ export function DiscountDialog({
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           />
           <TextField
+            fullWidth
+            multiline
+            rows={2}
+            label="Remark (shown on bills, optional)"
+            value={formData.discount_remark ?? ''}
+            onChange={(e) => setFormData({ ...formData, discount_remark: e.target.value })}
+          />
+          <TextField
             select
             fullWidth
             label="Type"

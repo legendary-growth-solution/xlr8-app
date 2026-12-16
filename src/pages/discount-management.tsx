@@ -66,6 +66,7 @@ export default function DiscountManagementPage() {
       type: discount.type,
       value: discount.value,
       status: discount.status,
+      discount_remark: discount.discount_remark ?? '',
     });
     dialog.onTrue();
   };
