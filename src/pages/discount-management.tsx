@@ -89,10 +89,22 @@ export default function DiscountManagementPage() {
       if (selectedDiscount) {
         await billingApi.updateDiscountCode(selectedDiscount.discount_id, formData);
       } else {
-        await billingApi.createDiscountCode({
+        const created = await billingApi.createDiscountCode({
           ...formData,
           ...(hiddenUnlocked ? { is_hidden: true } : {}),
         });
+        if (hiddenUnlocked) {
+          const newHiddenCode: DiscountCode & { is_hidden: boolean } = {
+            discount_id: created?.data?.data?.discount_id ?? '',
+            code: formData.code,
+            description: formData.description,
+            type: formData.type,
+            value: formData.value,
+            status: formData.status,
+            is_hidden: true,
+          };
+          setHiddenCodes((prev) => [newHiddenCode, ...prev]);
+        }
       }
       
       await fetchDiscounts();
