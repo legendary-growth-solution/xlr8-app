@@ -51,6 +51,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
   const [codeError, setCodeError] = useState<string>('');
   const [codeValidated, setCodeValidated] = useState(false);
   const [directDiscountAmount, setDirectDiscountAmount] = useState<string>('');
+  const [directDiscountRemark, setDirectDiscountRemark] = useState<string>('');
   const userStepRef = useRef<{ handleSubmit: () => Promise<void> } | null>(null);
 
   const handleValidateCode = async () => {
@@ -149,6 +150,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
     setCodeError('');
     setCodeValidated(false);
     setDirectDiscountAmount('');
+    setDirectDiscountRemark('');
     onClose();
   };
 
@@ -211,6 +213,17 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
               inputProps={{ min: 0 }}
             />
 
+            <TextField
+              label="Remark for direct discount (optional)"
+              size="small"
+              fullWidth
+              sx={{ maxWidth: 400 }}
+              value={directDiscountRemark}
+              disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
+              onChange={(e) => setDirectDiscountRemark(e.target.value)}
+              inputProps={{ maxLength: 200 }}
+            />
+
             <BookingSummary
               peopleCount={peopleCount}
               selections={selections}
@@ -238,6 +251,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
             discountCode={discountCode}
             codeValidated={codeValidated}
             directDiscountAmount={Number(directDiscountAmount) || 0}
+            directDiscountRemark={Number(directDiscountAmount) > 0 ? directDiscountRemark.trim() : ''}
           />
         );
       

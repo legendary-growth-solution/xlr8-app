@@ -56,6 +56,7 @@ interface UserSelectionStepProps {
   discountCode?: string;
   codeValidated?: boolean;
   directDiscountAmount?: number;
+  directDiscountRemark?: string;
 }
 
 
@@ -73,6 +74,7 @@ export const UserSelectionStep = forwardRef<
   discountCode = '',
   codeValidated = false,
   directDiscountAmount = 0,
+  directDiscountRemark = '',
 }, ref) => {
   const [users, setUsers] = useState<BookingUser[]>([]);
   const [date, setDate] = useState<Dayjs | null>(null);
@@ -295,6 +297,7 @@ export const UserSelectionStep = forwardRef<
         notes,
         discount_code: discountCode || undefined,
         direct_discount_amount: directDiscountAmount || undefined,
+        direct_discount_remark: directDiscountRemark || undefined,
       };
       
       await bookingApi.create(bookingData);
