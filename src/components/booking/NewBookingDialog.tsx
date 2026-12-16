@@ -202,56 +202,40 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
               )}
             </Stack>
 
-            <Accordion
-              defaultExpanded={!!discountCode || Number(directDiscountAmount) > 0}
-              disableGutters
-              variant="outlined"
-              sx={{ maxWidth: 820 }}
-            >
-              <AccordionSummary expandIcon={<Iconify icon="eva:arrow-ios-downward-fill" />}>
-                <Typography variant="subtitle2">Discount (optional)</Typography>
-              </AccordionSummary>
-              <AccordionDetails>
-                <Stack spacing={2}>
-                  <DiscountCodeField
-                    code={discountCode}
-                    onCodeChange={(value) => {
-                      setDiscountCode(value);
-                      setCodeError('');
-                      setCodeValidated(false);
-                      setDiscount(null);
-                    }}
-                    onValidate={handleValidateCode}
-                    validating={validatingCode}
-                    validated={codeValidated}
-                    error={codeError}
-                  />
-
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <TextField
-                      label="Direct discount (₹, optional)"
-                      type="number"
-                      size="small"
-                      fullWidth
-                      value={directDiscountAmount}
-                      disabled={!!discountCode}
-                      onChange={(e) => setDirectDiscountAmount(e.target.value)}
-                      inputProps={{ min: 0 }}
-                    />
-                    <TextField
-                      label="Remark for direct discount"
-                      size="small"
-                      fullWidth
-                      value={directDiscountRemark}
-                      disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
-                      onChange={(e) => setDirectDiscountRemark(e.target.value)}
-                      inputProps={{ maxLength: 200 }}
-                      helperText={Number(directDiscountAmount) > 0 ? ' ' : 'Enter a flat amount first'}
-                    />
-                  </Stack>
-                </Stack>
-              </AccordionDetails>
-            </Accordion>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'flex-start' }}>
+              <DiscountCodeField
+                code={discountCode}
+                onCodeChange={(value) => {
+                  setDiscountCode(value);
+                  setCodeError('');
+                  setCodeValidated(false);
+                  setDiscount(null);
+                }}
+                onValidate={handleValidateCode}
+                validating={validatingCode}
+                validated={codeValidated}
+                error={codeError}
+              />
+              <TextField
+                label="Direct discount (₹)"
+                type="number"
+                size="small"
+                fullWidth
+                value={directDiscountAmount}
+                disabled={!!discountCode}
+                onChange={(e) => setDirectDiscountAmount(e.target.value)}
+                inputProps={{ min: 0 }}
+              />
+              <TextField
+                label="Remark"
+                size="small"
+                fullWidth
+                value={directDiscountRemark}
+                disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
+                onChange={(e) => setDirectDiscountRemark(e.target.value)}
+                inputProps={{ maxLength: 200 }}
+              />
+            </Stack>
 
             <BookingSummary
               peopleCount={peopleCount}
