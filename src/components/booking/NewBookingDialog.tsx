@@ -8,6 +8,7 @@ import {
   Stack,
   Button,
   Dialog,
+  TextField,
   Typography,
   DialogTitle,
   DialogActions,
@@ -49,6 +50,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
   const [validatingCode, setValidatingCode] = useState(false);
   const [codeError, setCodeError] = useState<string>('');
   const [codeValidated, setCodeValidated] = useState(false);
+  const [directDiscountAmount, setDirectDiscountAmount] = useState<string>('');
   const userStepRef = useRef<{ handleSubmit: () => Promise<void> } | null>(null);
 
   const handleValidateCode = async () => {
@@ -146,6 +148,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
     setDiscountCode('');
     setCodeError('');
     setCodeValidated(false);
+    setDirectDiscountAmount('');
     onClose();
   };
 
@@ -158,7 +161,11 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
     return true;
   };
 
-  const { subtotal, total: totalAmount } = calculateBookingTotal({ peopleCount, selections, plans, sameForAll, discount: discount || undefined });
+  const effectiveDiscount: DiscountInfo | null = discount || (Number(directDiscountAmount) > 0
+    ? { code: 'Direct discount', amount: Number(directDiscountAmount), type: 'absolute' }
+    : null);
+
+  const { subtotal, total: totalAmount } = calculateBookingTotal({ peopleCount, selections, plans, sameForAll, discount: effectiveDiscount || undefined });
 
   const renderStepContent = () => {
     switch (activeStep) {
@@ -193,12 +200,23 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
               error={codeError}
             />
 
+            <TextField
+              label="Direct discount (₹, optional)"
+              type="number"
+              size="small"
+              sx={{ maxWidth: 400 }}
+              value={directDiscountAmount}
+              disabled={!!discountCode}
+              onChange={(e) => setDirectDiscountAmount(e.target.value)}
+              inputProps={{ min: 0 }}
+            />
+
             <BookingSummary
               peopleCount={peopleCount}
               selections={selections}
               plans={plans}
               sameForAll={sameForAll}
-              discount={discount}
+              discount={effectiveDiscount}
             />
           </Stack>
         );
@@ -219,6 +237,7 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
             onValidityChange={setIsUserStepValid}
             discountCode={discountCode}
             codeValidated={codeValidated}
+            directDiscountAmount={Number(directDiscountAmount) || 0}
           />
         );
       
@@ -307,8 +326,8 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
         <StickySummaryBar
           peopleCount={peopleCount}
           total={totalAmount}
-          hasDiscount={!!discount}
-          originalTotal={discount ? subtotal : undefined}
+          hasDiscount={!!effectiveDiscount}
+          originalTotal={effectiveDiscount ? subtotal : undefined}
         />
       </DialogContent>
       
