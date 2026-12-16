@@ -170,6 +170,17 @@ export default function DiscountManagementPage() {
     setPinError(null);
   };
 
+  useEffect(() => {
+    if (!hiddenUnlocked) return undefined;
+    const timer = setTimeout(() => {
+      setHiddenUnlocked(false);
+      setHiddenCodes([]);
+      setPinInput('');
+      setPinError(null);
+    }, 5 * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [hiddenUnlocked]);
+
   return (
     <>
       <Helmet>
