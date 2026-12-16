@@ -200,19 +200,21 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
             </Stack>
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'flex-start' }}>
-              <DiscountCodeField
-                code={discountCode}
-                onCodeChange={(value) => {
-                  setDiscountCode(value);
-                  setCodeError('');
-                  setCodeValidated(false);
-                  setDiscount(null);
-                }}
-                onValidate={handleValidateCode}
-                validating={validatingCode}
-                validated={codeValidated}
-                error={codeError}
-              />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <DiscountCodeField
+                  code={discountCode}
+                  onCodeChange={(value) => {
+                    setDiscountCode(value);
+                    setCodeError('');
+                    setCodeValidated(false);
+                    setDiscount(null);
+                  }}
+                  onValidate={handleValidateCode}
+                  validating={validatingCode}
+                  validated={codeValidated}
+                  error={codeError}
+                />
+              </Box>
               <TextField
                 label="Direct discount (₹)"
                 type="number"
