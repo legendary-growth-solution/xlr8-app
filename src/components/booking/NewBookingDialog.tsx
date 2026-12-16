@@ -202,27 +202,28 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
               error={codeError}
             />
 
-            <TextField
-              label="Direct discount (₹, optional)"
-              type="number"
-              size="small"
-              sx={{ maxWidth: 400 }}
-              value={directDiscountAmount}
-              disabled={!!discountCode}
-              onChange={(e) => setDirectDiscountAmount(e.target.value)}
-              inputProps={{ min: 0 }}
-            />
-
-            <TextField
-              label="Remark for direct discount (optional)"
-              size="small"
-              fullWidth
-              sx={{ maxWidth: 400 }}
-              value={directDiscountRemark}
-              disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
-              onChange={(e) => setDirectDiscountRemark(e.target.value)}
-              inputProps={{ maxLength: 200 }}
-            />
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ maxWidth: 820 }}>
+              <TextField
+                label="Direct discount (₹, optional)"
+                type="number"
+                size="small"
+                fullWidth
+                value={directDiscountAmount}
+                disabled={!!discountCode}
+                onChange={(e) => setDirectDiscountAmount(e.target.value)}
+                inputProps={{ min: 0 }}
+              />
+              <TextField
+                label="Remark for direct discount"
+                size="small"
+                fullWidth
+                value={directDiscountRemark}
+                disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
+                onChange={(e) => setDirectDiscountRemark(e.target.value)}
+                inputProps={{ maxLength: 200 }}
+                helperText={Number(directDiscountAmount) > 0 ? ' ' : 'Enter a flat amount first'}
+              />
+            </Stack>
 
             <BookingSummary
               peopleCount={peopleCount}
