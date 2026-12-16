@@ -50,6 +50,10 @@ import Toast, { showToast } from 'src/components/toast';
 import { TruncatedText } from 'src/components/common/TruncatedText';
 import ConversionAnimation from 'src/components/animations/ConversionAnimation';
 import { NewBookingDialog, BulkCreateSessionDialog } from 'src/components/booking';
+import ConvertMissingRidersDialog, {
+  getMissingRiderCount,
+  type MissingRiderInput,
+} from 'src/components/booking/ConvertMissingRidersDialog';
 
 const TABLE_HEAD = [
   { id: 'select', label: '', width: 50 },
@@ -105,6 +109,8 @@ export default function BookingsPage() {
   const bulkCreateDialog = useBoolean(false);
   const [bulkDeleteLoading, setBulkDeleteLoading] = useState(false);
   const bulkDeleteDialog = useBoolean(false);
+  const missingRidersOpen = useBoolean(false);
+  const missingRidersLoading = useBoolean(false);
 
   const getBookings = useCallback(async () => {
     try {
@@ -229,6 +235,19 @@ export default function BookingsPage() {
       return;
     }
 
+    const missing = getMissingRiderCount(selectedBooking);
+    if (missing > 0) {
+      convertLoading.onFalse();
+      missingRidersOpen.onTrue();
+      return;
+    }
+
+    await runConvert();
+  };
+
+  const runConvert = async () => {
+    if (!selectedBooking) return;
+
     try {
       resetConversionStates();
       convertLoading.onTrue();
@@ -278,6 +297,38 @@ export default function BookingsPage() {
         }, 1500);
       }
     }
+  };
+
+  const addRidersAndConvert = async (riders: MissingRiderInput[]) => {
+    if (!selectedBooking) return;
+
+    const newUsersList = [
+      ...selectedBooking.users,
+      ...riders.map((rider) => ({
+        name: rider.name,
+        first_name: rider.name,
+        last_name: '',
+        phone: rider.phone || '',
+        plan_id: rider.plan_id,
+        email: '',
+      })),
+    ];
+
+    missingRidersLoading.onTrue();
+    try {
+      await bookingApi.update(selectedBooking.booking_id, { users: newUsersList } as any);
+      setSelectedBooking((prev) =>
+        prev ? { ...prev, users: newUsersList as Booking['users'] } : prev
+      );
+    } catch (error) {
+      showToast.error(error?.response?.data?.message || error?.response?.data?.error || 'Failed to add riders');
+      return;
+    } finally {
+      missingRidersLoading.onFalse();
+    }
+
+    missingRidersOpen.onFalse();
+    await runConvert();
   };
 
   const openConvertDialog = (booking: Booking) => {
@@ -932,6 +983,19 @@ export default function BookingsPage() {
           </DialogActions>
         )}
       </Dialog>
+
+      <ConvertMissingRidersDialog
+        open={missingRidersOpen.value}
+        booking={selectedBooking}
+        onClose={missingRidersOpen.onFalse}
+        onConfirm={addRidersAndConvert}
+        onConvertWithoutAdding={() => {
+          missingRidersOpen.onFalse();
+          runConvert();
+        }}
+        loading={missingRidersLoading.value}
+        plans={plans}
+      />
 
       <Dialog
         open={!!deleteBookingId}
