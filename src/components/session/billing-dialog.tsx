@@ -28,6 +28,7 @@ interface BillingData {
   discountType?: 'absolute' | 'percentage' | 'percent';
   totalAmount: number;
   subtotal?: number;
+  adjustments?: { label: string; amount: number }[];
 }
 
 interface BillingDialogProps {
@@ -308,6 +309,65 @@ export function BillingDialog({
         onChange={(e) => onBillingDataChange({ remarks: e.target.value })}
       />
 
+      <Stack spacing={2}>
+        <Typography variant="subtitle1">Damage / Refund (optional)</Typography>
+        {(billingData?.adjustments || []).map(
+          (item: { label: string; amount: number }, index: number) => (
+            <Stack key={index} direction="row" spacing={2} alignItems="flex-start">
+              <TextField
+                label="Label"
+                size="small"
+                fullWidth
+                value={item.label}
+                onChange={(e) => {
+                  const newList = (billingData?.adjustments || []).map(
+                    (a: { label: string; amount: number }, i: number) =>
+                      i === index ? { ...a, label: e.target.value } : a
+                  );
+                  onBillingDataChange({ adjustments: newList });
+                }}
+              />
+              <TextField
+                label="Amount (₹)"
+                type="number"
+                size="small"
+                value={item.amount}
+                helperText="Positive = damage, negative = refund"
+                onChange={(e) => {
+                  const newList = (billingData?.adjustments || []).map(
+                    (a: { label: string; amount: number }, i: number) =>
+                      i === index ? { ...a, amount: Number(e.target.value) || 0 } : a
+                  );
+                  onBillingDataChange({ adjustments: newList });
+                }}
+              />
+              <IconButton
+                onClick={() => {
+                  const newList = (billingData?.adjustments || []).filter(
+                    (_: unknown, i: number) => i !== index
+                  );
+                  onBillingDataChange({ adjustments: newList });
+                }}
+              >
+                <Iconify icon="eva:trash-2-outline" />
+              </IconButton>
+            </Stack>
+          )
+        )}
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={() =>
+            onBillingDataChange({
+              adjustments: [...(billingData?.adjustments || []), { label: '', amount: 0 }],
+            })
+          }
+          sx={{ alignSelf: 'flex-start' }}
+        >
+          Add line
+        </Button>
+      </Stack>
+
       <Stack spacing={2} sx={{ p: 2, bgcolor: 'background.neutral', borderRadius: 1 }}>
         <Typography variant="subtitle1">Summary</Typography>
         <Stack direction="row" justifyContent="space-between">
@@ -330,6 +390,18 @@ export function BillingDialog({
             <Typography variant="body2">₹{billingData.discountAmount.toFixed(2)}</Typography>
           </Stack>
         )}
+        {(() => {
+          const adjustmentsTotal = (billingData?.adjustments || []).reduce(
+            (sum: number, a: { amount: number }) => sum + (a.amount || 0),
+            0
+          );
+          return adjustmentsTotal !== 0 ? (
+            <Stack direction="row" justifyContent="space-between">
+              <Typography variant="body2">Damage / Refund:</Typography>
+              <Typography variant="body2">₹{adjustmentsTotal.toFixed(2)}</Typography>
+            </Stack>
+          ) : null;
+        })()}
         <Stack direction="row" justifyContent="space-between">
           <Typography variant="subtitle2">Final Amount:</Typography>
           <Typography variant="subtitle2">

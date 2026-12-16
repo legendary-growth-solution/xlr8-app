@@ -33,6 +33,7 @@ interface BillingData {
   discountAmount: number;
   totalAmount: number;
   subtotal?: number;
+  adjustments?: { label: string; amount: number }[];
 }
 
 export function GroupCard({
@@ -192,6 +193,9 @@ export function GroupCard({
           gstNumber: billingData.gstNumber,
           remarks: billingData.remarks,
           discountCode: billingData.discountCode,
+          adjustments: (billingData.adjustments || []).filter(
+            (a) => a.label.trim() !== '' && a.amount !== 0
+          ),
         },
         users: usersWithDurations,
       });
