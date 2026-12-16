@@ -140,6 +140,12 @@ export function GroupCard({
     [handleAddUsers]
   );
 
+  // Stable identity so the billing dialog effects do not re-run on every render.
+  const handleBillingDataChange = useCallback(
+    (data: Partial<BillingData>) => setBillingData((prev) => ({ ...prev, ...data })),
+    []
+  );
+
   const getBillingData = async () => {
     try {
       setLoadingBilling(true);
@@ -346,7 +352,7 @@ export function GroupCard({
         groupName={localGroup.name}
         groupId={localGroup.group_id}
         billingData={billingData}
-        onBillingDataChange={(data) => setBillingData((prev) => ({ ...prev, ...data }))}
+        onBillingDataChange={handleBillingDataChange}
         onDownload={handleDownloadBill}
         isGenerating={isGeneratingBill}
         billGenError={billGenError}
