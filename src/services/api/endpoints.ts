@@ -103,6 +103,7 @@ export const API_ENDPOINTS = {
   billing: {
     plans: '/plans',
     discountCodes: '/discounts',
+    hiddenDiscountCodes: '/discounts/hidden-list',
     validateDiscountCode: () => `/discounts/validate-code`,
     generateBill: (sessionId: string, groupId: string) => `/billing/sessions/${sessionId}/groups/${groupId}/generate`,
     getBillingData: (sessionId: string, groupId: string) => `/billing/sessions/${sessionId}/groups/${groupId}/data`,
