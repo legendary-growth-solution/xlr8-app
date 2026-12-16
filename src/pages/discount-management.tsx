@@ -95,7 +95,7 @@ export default function DiscountManagementPage() {
         });
         if (hiddenUnlocked) {
           const newHiddenCode: DiscountCode & { is_hidden: boolean } = {
-            discount_id: created?.data?.data?.discount_id ?? '',
+            discount_id: created?.data?.discount_id ?? '',
             code: formData.code,
             description: formData.description,
             type: formData.type,
