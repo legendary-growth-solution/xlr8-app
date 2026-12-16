@@ -26,8 +26,9 @@ export function DiscountCodeField({
 }: DiscountCodeFieldProps) {
   return (
     <TextField
-      sx={{ maxWidth: 400 }}
-      label="Discount Code (Optional)"
+      fullWidth
+      size="small"
+      label="Discount code"
       value={code}
       onChange={(e) => onCodeChange(e.target.value)}
       placeholder="Enter discount code"

@@ -5,6 +5,7 @@ import { useRef, useState, useEffect } from 'react';
 import { LoadingButton } from '@mui/lab';
 import {
   Box,
+  Autocomplete,
   Stack,
   Button,
   Dialog,
@@ -37,6 +38,15 @@ interface NewBookingDialogProps {
 }
 
 const steps = ['Configure Booking', 'Add Users & Details'];
+
+const DIRECT_DISCOUNT_REMARKS = [
+  'Friend referral',
+  'Staff / internal',
+  'Loyalty customer',
+  'Event promotion',
+  'Corporate tie-up',
+  'Compensation for delay',
+];
 
 export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewBookingDialogProps) {
   const [activeStep, setActiveStep] = useState(0);
@@ -220,19 +230,36 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
                 type="number"
                 size="small"
                 fullWidth
+                sx={{ flex: 1, minWidth: 0 }}
                 value={directDiscountAmount}
                 disabled={!!discountCode}
-                onChange={(e) => setDirectDiscountAmount(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setDirectDiscountAmount(value);
+                  if (Number(value) > 0 && !directDiscountRemark) {
+                    setDirectDiscountRemark(DIRECT_DISCOUNT_REMARKS[0]);
+                  }
+                }}
                 inputProps={{ min: 0 }}
               />
-              <TextField
-                label="Remark"
-                size="small"
+              <Autocomplete
+                freeSolo
                 fullWidth
+                sx={{ flex: 1, minWidth: 0 }}
+                options={DIRECT_DISCOUNT_REMARKS}
                 value={directDiscountRemark}
+                inputValue={directDiscountRemark}
+                onInputChange={(_, value) => setDirectDiscountRemark(value)}
+                onChange={(_, value) => setDirectDiscountRemark(value || '')}
                 disabled={!!discountCode || !(Number(directDiscountAmount) > 0)}
-                onChange={(e) => setDirectDiscountRemark(e.target.value)}
-                inputProps={{ maxLength: 200 }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Remark"
+                    size="small"
+                    inputProps={{ ...params.inputProps, maxLength: 200 }}
+                  />
+                )}
               />
             </Stack>
 
