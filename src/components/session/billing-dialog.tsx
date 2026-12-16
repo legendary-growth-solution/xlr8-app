@@ -1,4 +1,7 @@
 import {
+  Autocomplete,
+  ToggleButton,
+  ToggleButtonGroup,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -20,6 +23,15 @@ import { showToast } from 'src/components/toast';
 import { useEffect, useState, useCallback } from 'react';
 import { BillingDetailsTable } from './billing-details-table';
 
+const ADJUSTMENT_LABELS = [
+  'Helmet damage',
+  'Track damage',
+  'Kart damage',
+  'Late return',
+  'Cancellation refund',
+  'Extra time',
+];
+
 interface BillingData {
   gstNumber?: string;
   remarks?: string;
@@ -28,7 +40,7 @@ interface BillingData {
   discountType?: 'absolute' | 'percentage' | 'percent';
   totalAmount: number;
   subtotal?: number;
-  adjustments?: { label: string; amount: number }[];
+  adjustments?: { label: string; kind?: 'damage' | 'refund'; amount: number }[];
 }
 
 interface BillingDialogProps {
@@ -309,62 +321,92 @@ export function BillingDialog({
         onChange={(e) => onBillingDataChange({ remarks: e.target.value })}
       />
 
-      <Stack spacing={2}>
-        <Typography variant="subtitle1">Damage / Refund (optional)</Typography>
+      <Stack spacing={1.5}>
+        <Stack direction="row" alignItems="baseline" justifyContent="space-between">
+          <Typography variant="subtitle1">Damage / Refund</Typography>
+          <Typography variant="caption" color="text.secondary">
+            Optional. Leave empty if none.
+          </Typography>
+        </Stack>
         {(billingData?.adjustments || []).map(
-          (item: { label: string; amount: number }, index: number) => (
-            <Stack key={index} direction="row" spacing={2} alignItems="flex-start">
-              <TextField
-                label="Label"
-                size="small"
-                fullWidth
-                value={item.label}
-                onChange={(e) => {
-                  const newList = (billingData?.adjustments || []).map(
-                    (a: { label: string; amount: number }, i: number) =>
-                      i === index ? { ...a, label: e.target.value } : a
-                  );
-                  onBillingDataChange({ adjustments: newList });
-                }}
-              />
-              <TextField
-                label="Amount (₹)"
-                type="number"
-                size="small"
-                value={item.amount}
-                helperText="Positive = damage, negative = refund"
-                onChange={(e) => {
-                  const newList = (billingData?.adjustments || []).map(
-                    (a: { label: string; amount: number }, i: number) =>
-                      i === index ? { ...a, amount: Number(e.target.value) || 0 } : a
-                  );
-                  onBillingDataChange({ adjustments: newList });
-                }}
-              />
-              <IconButton
-                onClick={() => {
-                  const newList = (billingData?.adjustments || []).filter(
-                    (_: unknown, i: number) => i !== index
-                  );
-                  onBillingDataChange({ adjustments: newList });
-                }}
-              >
-                <Iconify icon="eva:trash-2-outline" />
-              </IconButton>
-            </Stack>
-          )
+          (item: { label: string; kind?: 'damage' | 'refund'; amount: number }, index: number) => {
+            const kind = item.kind || 'damage';
+            const shownAmount = item.amount ? Math.abs(item.amount) : '';
+
+            const updateLine = (patch: { label?: string; kind?: 'damage' | 'refund'; amount?: number }) => {
+              const newList = (billingData?.adjustments || []).map(
+                (a: { label: string; kind?: 'damage' | 'refund'; amount: number }, i: number) =>
+                  i === index ? { ...a, ...patch } : a
+              );
+              onBillingDataChange({ adjustments: newList });
+            };
+
+            return (
+              <Stack key={index} direction="row" spacing={1.5} alignItems="center">
+                <Autocomplete
+                  freeSolo
+                  options={ADJUSTMENT_LABELS}
+                  value={item.label}
+                  inputValue={item.label}
+                  onInputChange={(_, value) => updateLine({ label: value })}
+                  onChange={(_, value) => updateLine({ label: value || '' })}
+                  renderInput={(params) => <TextField {...params} label="Reason" size="small" />}
+                  sx={{ flex: 2, minWidth: 0 }}
+                />
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  value={kind}
+                  onChange={(_, nextKind) => {
+                    if (!nextKind) return;
+                    const absolute = Math.abs(item.amount || 0);
+                    updateLine({ kind: nextKind, amount: nextKind === 'refund' ? -absolute : absolute });
+                  }}
+                >
+                  <ToggleButton value="damage">Damage</ToggleButton>
+                  <ToggleButton value="refund">Refund</ToggleButton>
+                </ToggleButtonGroup>
+                <TextField
+                  label="Amount"
+                  type="number"
+                  size="small"
+                  value={shownAmount}
+                  placeholder="0"
+                  InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
+                  onChange={(e) => {
+                    const absolute = Math.abs(Number(e.target.value)) || 0;
+                    updateLine({ amount: kind === 'refund' ? -absolute : absolute });
+                  }}
+                  sx={{ flex: 1, minWidth: 120 }}
+                />
+                <IconButton
+                  onClick={() => {
+                    const newList = (billingData?.adjustments || []).filter(
+                      (_: unknown, i: number) => i !== index
+                    );
+                    onBillingDataChange({ adjustments: newList });
+                  }}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Stack>
+            );
+          }
         )}
         <Button
-          variant="outlined"
+          variant="text"
           size="small"
           onClick={() =>
             onBillingDataChange({
-              adjustments: [...(billingData?.adjustments || []), { label: '', amount: 0 }],
+              adjustments: [
+                ...(billingData?.adjustments || []),
+                { label: '', kind: 'damage', amount: 0 },
+              ],
             })
           }
           sx={{ alignSelf: 'flex-start' }}
         >
-          Add line
+          + Add damage or refund
         </Button>
       </Stack>
 
