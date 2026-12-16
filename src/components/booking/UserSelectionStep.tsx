@@ -200,17 +200,18 @@ export const UserSelectionStep = forwardRef<
           }
         }
 
-        if (!trimmedPhone) {
+        // Phone is required only for the first rider; other riders need a name only.
+        if (index === 0 && !trimmedPhone) {
           isValid = false;
           if (withErrors) {
             errors[`user_${index}_phone`] = 'Phone is required';
           }
-        } else if (phoneNumbers.has(trimmedPhone)) {
+        } else if (trimmedPhone && phoneNumbers.has(trimmedPhone)) {
           isValid = false;
           if (withErrors) {
             errors[`user_${index}_phone`] = 'Phone number already used by another person';
           }
-        } else {
+        } else if (trimmedPhone) {
           phoneNumbers.add(trimmedPhone);
         }
       });
@@ -282,7 +283,7 @@ export const UserSelectionStep = forwardRef<
           email: user.email,
           phone: user.phone,
           country_code: user.country_code,
-          full_phone: user.full_phone,
+          full_phone: user.phone.trim() ? user.full_phone : '',
           age: user.age,
           plan_id: user.plan_id,
           plan_name: plans.find((p) => p.plan_id === user.plan_id)?.title || '',
@@ -294,6 +295,7 @@ export const UserSelectionStep = forwardRef<
         })),
         status: 'pending' as const,
         source: 'admin',
+        people_count: peopleCount || undefined,
         notes,
         discount_code: discountCode || undefined,
         direct_discount_amount: directDiscountAmount || undefined,
@@ -315,7 +317,7 @@ export const UserSelectionStep = forwardRef<
   };
 
   const getNextEmptyUserIndex = (sourceUsers: BookingUser[] = users) =>
-    sourceUsers.findIndex((user) => !(user.name.trim() && user.phone.trim()));
+    sourceUsers.findIndex((user, index) => !(user.name.trim() && (index > 0 || user.phone.trim())));
 
   const handleManageUser = (index: number) => {
     setSelectedUserIndex(index);
@@ -327,7 +329,7 @@ export const UserSelectionStep = forwardRef<
       const updatedUsers = [...users];
       const cc = user.country_code || '+91';
       const rawPhone = user.phone || '';
-      const fullPhone = user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`);
+      const fullPhone = rawPhone ? (user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`)) : '';
       updatedUsers[selectedUserIndex] = {
         ...updatedUsers[selectedUserIndex],
         user_id: user.user_id || fullPhone,
@@ -351,7 +353,7 @@ export const UserSelectionStep = forwardRef<
       const updatedUsers = [...users];
       const cc = user.country_code || '+91';
       const rawPhone = user.phone;
-      const fullPhone = user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`);
+      const fullPhone = rawPhone ? (user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`)) : '';
       updatedUsers[selectedUserIndex] = {
         ...updatedUsers[selectedUserIndex],
         user_id: `new-${Date.now()}-${selectedUserIndex}`,
@@ -377,7 +379,7 @@ export const UserSelectionStep = forwardRef<
       const updatedUsers = [...users];
       const cc = user.country_code || '+91';
       const rawPhone = user.phone || '';
-      const fullPhone = user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`);
+      const fullPhone = rawPhone ? (user.full_phone || (rawPhone.startsWith('+') ? rawPhone : `${cc}${rawPhone}`)) : '';
       updatedUsers[nextIndex] = {
         ...updatedUsers[nextIndex],
         user_id: user.user_id || fullPhone,
