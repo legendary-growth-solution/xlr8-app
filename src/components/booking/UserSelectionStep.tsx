@@ -15,17 +15,12 @@ import {
   TextField,
   Typography,
   InputLabel,
-  IconButton,
   FormControl,
-  InputAdornment,
-  CircularProgress,
 } from '@mui/material';
 
-import { billingApi } from 'src/services/api/billing.api';
 import { bookingApi } from 'src/services/api/booking.api';
 import { getTimeSlots } from 'src/services/api/timeslots';
 
-import { Iconify } from 'src/components/iconify';
 import { showToast } from 'src/components/toast';
 
 import { UserCard } from './UserCard';
@@ -58,7 +53,8 @@ interface UserSelectionStepProps {
   onSubmit: (bookingData: any) => Promise<void>;
   submitting: boolean;
   onValidityChange?: (valid: boolean) => void;
-  onDiscountChange?: (discount: { code: string; amount: number; type: 'absolute' | 'percentage' | 'percent' } | null) => void;
+  discountCode?: string;
+  codeValidated?: boolean;
 }
 
 
@@ -73,17 +69,14 @@ export const UserSelectionStep = forwardRef<
   onSubmit,
   submitting,
   onValidityChange,
-  onDiscountChange,
+  discountCode = '',
+  codeValidated = false,
 }, ref) => {
   const [users, setUsers] = useState<BookingUser[]>([]);
   const [date, setDate] = useState<Dayjs | null>(null);
   const [timeSlot, setTimeSlot] = useState('');
   const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
   const [notes, setNotes] = useState('');
-  const [discountCode, setDiscountCode] = useState('');
-  const [validatingCode, setValidatingCode] = useState(false);
-  const [codeError, setCodeError] = useState<string>('');
-  const [codeValidated, setCodeValidated] = useState(false);
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const [userManageModalOpen, setUserManageModalOpen] = useState(false);
   const [selectedUserIndex, setSelectedUserIndex] = useState<number | null>(null);
@@ -239,53 +232,6 @@ export const UserSelectionStep = forwardRef<
     return evaluateUserData(true);
   };
 
-  const handleValidateCode = async () => {
-    if (!discountCode) {
-      setCodeError('Please enter a discount code');
-      return;
-    }
-
-    try {
-      setValidatingCode(true);
-      setCodeError('');
-      setCodeValidated(false);
-      const response = await billingApi.validateDiscountCode(discountCode);
-
-      if (!response.data.valid) {
-        setCodeError(response.data.message || 'Invalid or expired discount code');
-        showToast.error(response.data.message || 'Invalid or expired discount code');
-        setCodeValidated(false);
-        if (onDiscountChange) {
-          onDiscountChange(null);
-        }
-        return;
-      }
-
-      setCodeValidated(true);
-      showToast.success(response.data.message || 'Discount code validated successfully');
-      const upperCode = discountCode.toUpperCase();
-      setDiscountCode(upperCode);
-      
-      if (onDiscountChange) {
-        onDiscountChange({
-          code: upperCode,
-          amount: response.data.discount_amount || 0,
-          type: response.data.discount_type || 'absolute',
-        });
-      }
-    } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || 'Error validating code';
-      setCodeError(errorMessage);
-      showToast.error(errorMessage);
-      setCodeValidated(false);
-      if (onDiscountChange) {
-        onDiscountChange(null);
-      }
-    } finally {
-      setValidatingCode(false);
-    }
-  };
-
   useEffect(() => {
     if (onValidityChange) {
       const isUserDataValid = evaluateUserData(false);
@@ -308,7 +254,6 @@ export const UserSelectionStep = forwardRef<
 
     if (discountCode && !codeValidated) {
       showToast.error('Please validate the discount code before proceeding');
-      setCodeError('Please validate the discount code');
       return;
     }
     
@@ -594,48 +539,6 @@ export const UserSelectionStep = forwardRef<
             onChange={(e) => setNotes(e.target.value)}
             multiline
             rows={3}
-          />
-
-          <TextField
-            sx={{ maxWidth: 400 }}
-            label="Discount Code (Optional)"
-            value={discountCode}
-            onChange={(e) => {
-              setDiscountCode(e.target.value);
-              setCodeError('');
-              setCodeValidated(false);
-              if (onDiscountChange) {
-                onDiscountChange(null);
-              }
-            }}
-            placeholder="Enter discount code"
-            error={!!codeError}
-            helperText={codeError || (codeValidated ? 'Discount code validated successfully' : '')}
-            FormHelperTextProps={{
-              sx: {
-                color: codeValidated ? 'success.main' : 'error.main',
-              },
-            }}
-            InputProps={{
-              endAdornment: discountCode ? (
-                <InputAdornment position="end">
-                  <IconButton
-                    onClick={handleValidateCode}
-                    disabled={validatingCode || !discountCode}
-                    edge="end"
-                    color={codeValidated ? 'success' : 'primary'}
-                  >
-                    {validatingCode ? (
-                      <CircularProgress size={24} />
-                    ) : (
-                      <Iconify 
-                        icon={codeValidated ? 'eva:checkmark-circle-2-fill' : 'eva:checkmark-circle-2-outline'} 
-                      />
-                    )}
-                  </IconButton>
-                </InputAdornment>
-              ) : null,
-            }}
           />
         </Stack>
 

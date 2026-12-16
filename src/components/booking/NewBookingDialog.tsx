@@ -15,9 +15,12 @@ import {
 } from '@mui/material';
 
 import { Iconify } from 'src/components/iconify';
+import { showToast } from 'src/components/toast';
+import { billingApi } from 'src/services/api/billing.api';
 
 import { BookingSummary } from './BookingSummary';
 import { PlanCartSelector } from './PlanCartSelector';
+import { DiscountCodeField } from './DiscountCodeField';
 import { StickySummaryBar } from './StickySummaryBar';
 import { UserSelectionStep } from './UserSelectionStep';
 import { PeopleCountSelector } from './PeopleCountSelector';
@@ -42,7 +45,50 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
   const [submitting, setSubmitting] = useState(false);
   const [isUserStepValid, setIsUserStepValid] = useState(false);
   const [discount, setDiscount] = useState<DiscountInfo | null>(null);
+  const [discountCode, setDiscountCode] = useState('');
+  const [validatingCode, setValidatingCode] = useState(false);
+  const [codeError, setCodeError] = useState<string>('');
+  const [codeValidated, setCodeValidated] = useState(false);
   const userStepRef = useRef<{ handleSubmit: () => Promise<void> } | null>(null);
+
+  const handleValidateCode = async () => {
+    if (!discountCode) {
+      setCodeError('Please enter a discount code');
+      return;
+    }
+
+    try {
+      setValidatingCode(true);
+      setCodeError('');
+      setCodeValidated(false);
+      const response = await billingApi.validateDiscountCode(discountCode);
+
+      if (!response.data.valid) {
+        setCodeError(response.data.message || 'Invalid or expired discount code');
+        showToast.error(response.data.message || 'Invalid or expired discount code');
+        setDiscount(null);
+        return;
+      }
+
+      setCodeValidated(true);
+      showToast.success(response.data.message || 'Discount code validated successfully');
+      const upperCode = discountCode.toUpperCase();
+      setDiscountCode(upperCode);
+      setDiscount({
+        code: upperCode,
+        amount: response.data.discount_amount || 0,
+        type: response.data.discount_type || 'absolute',
+      });
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.message || 'Error validating code';
+      setCodeError(errorMessage);
+      showToast.error(errorMessage);
+      setCodeValidated(false);
+      setDiscount(null);
+    } finally {
+      setValidatingCode(false);
+    }
+  };
 
   useEffect(() => {
     if (open && plans.length > 0) {
@@ -97,13 +143,17 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
     setSameForAll(true);
     setSelections([]);
     setDiscount(null);
+    setDiscountCode('');
+    setCodeError('');
+    setCodeValidated(false);
     onClose();
   };
 
   const canProceedToNext = () => {
     if (activeStep === 0) {
-      return peopleCount > 0 && selections.length > 0 && 
-             selections.every(s => s.planId && s.cartType);
+      return peopleCount > 0 && selections.length > 0 &&
+             selections.every(s => s.planId && s.cartType) &&
+             (!discountCode || codeValidated);
     }
     return true;
   };
@@ -128,7 +178,21 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
               sameForAll={sameForAll}
               onSameForAllChange={setSameForAll}
             />
-            
+
+            <DiscountCodeField
+              code={discountCode}
+              onCodeChange={(value) => {
+                setDiscountCode(value);
+                setCodeError('');
+                setCodeValidated(false);
+                setDiscount(null);
+              }}
+              onValidate={handleValidateCode}
+              validating={validatingCode}
+              validated={codeValidated}
+              error={codeError}
+            />
+
             <BookingSummary
               peopleCount={peopleCount}
               selections={selections}
@@ -153,7 +217,8 @@ export function NewBookingDialog({ open, onClose, onSubmitSuccess, plans }: NewB
             submitting={submitting}
             ref={userStepRef}
             onValidityChange={setIsUserStepValid}
-            onDiscountChange={setDiscount}
+            discountCode={discountCode}
+            codeValidated={codeValidated}
           />
         );
       
