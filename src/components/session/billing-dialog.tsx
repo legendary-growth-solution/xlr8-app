@@ -357,6 +357,13 @@ export function BillingDialog({
       />
 
       <TextField
+        label="Discount Remark"
+        fullWidth
+        value={billingData?.billing_data?.discount_remark || ''}
+        disabled
+      />
+
+      <TextField
         label="Remarks"
         fullWidth
         multiline
