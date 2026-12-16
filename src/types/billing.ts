@@ -21,6 +21,7 @@ export interface DiscountCode {
   type: 'absolute' | 'percent';
   value: number;
   status: 'active' | 'inactive';
+  discount_remark?: string;
 }
 
 export interface BillingDetails {
@@ -37,6 +38,7 @@ export interface DiscountFormData {
   type: 'absolute' | 'percent';
   value: number;
   status: 'active' | 'inactive';
+  discount_remark: string;
 }
 
 export const defaultDiscountData: DiscountFormData = {
@@ -46,4 +48,5 @@ export const defaultDiscountData: DiscountFormData = {
   type: 'absolute',
   value: 0,
   status: 'active',
+  discount_remark: '',
 };

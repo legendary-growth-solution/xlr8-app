@@ -63,6 +63,7 @@ export const API_ENDPOINTS = {
     CONVERT: (id: string) => createEndpoint(`/bookings/${id}/convert`),
     BULK_CONVERT: createEndpoint('/bookings/bulk-convert'),
     BULK_DELETE: createEndpoint('/bookings/bulk-delete'),
+    REFRESH_PAYMENT_STATUS: (id: string) => createEndpoint(`/bookings/${id}/refresh-payment-status`),
   },
   USERS: {
     LIST: createEndpoint('/users'),
@@ -102,6 +103,7 @@ export const API_ENDPOINTS = {
   billing: {
     plans: '/plans',
     discountCodes: '/discounts',
+    hiddenDiscountCodes: '/discounts/hidden-list',
     validateDiscountCode: () => `/discounts/validate-code`,
     generateBill: (sessionId: string, groupId: string) => `/billing/sessions/${sessionId}/groups/${groupId}/generate`,
     getBillingData: (sessionId: string, groupId: string) => `/billing/sessions/${sessionId}/groups/${groupId}/data`,

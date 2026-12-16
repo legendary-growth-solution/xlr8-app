@@ -7,11 +7,14 @@ export const billingApi = {
   getPlans: (params?: { date?: string; day?: string }) => 
     apiClient.get<{ plans: any[] }>(API_ENDPOINTS.billing.plans, { params }),
 
-  getDiscountCodes: () => 
+  getDiscountCodes: () =>
     apiClient.get(API_ENDPOINTS.billing.discountCodes),
 
-  createDiscountCode: (data: Omit<DiscountCode, 'discount_id'>) => 
-    apiClient.post<{ data: DiscountCode }>(API_ENDPOINTS.billing.discountCodes, data),
+  getHiddenDiscountCodes: (pin: string) =>
+    apiClient.post<{ discounts: DiscountCode[] }>(API_ENDPOINTS.billing.hiddenDiscountCodes, { pin }),
+
+  createDiscountCode: (data: Omit<DiscountCode, 'discount_id'> & { is_hidden?: boolean }) =>
+    apiClient.post<{ message: string; discount_id: string }>(API_ENDPOINTS.billing.discountCodes, data),
 
   updateDiscountCode: (codeId: string, data: Partial<Omit<DiscountCode, 'discount_id'>>) => 
     apiClient.put<{ data: DiscountCode }>(`${API_ENDPOINTS.billing.discountCodes}/${codeId}`, data),
