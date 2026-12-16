@@ -7,6 +7,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   Stack,
   Table,
   TableBody,
@@ -88,7 +89,26 @@ export default function DiscountManagementPage() {
       setError(null);
       
       if (selectedDiscount) {
-        await billingApi.updateDiscountCode(selectedDiscount.discount_id, formData);
+        await billingApi.updateDiscountCode(selectedDiscount.discount_id, {
+          ...formData,
+          ...(hiddenUnlocked ? { is_hidden: true } : {}),
+        });
+        if (hiddenUnlocked) {
+          setHiddenCodes((prev) =>
+            prev.map((code) =>
+              code.discount_id === selectedDiscount.discount_id
+                ? {
+                    ...code,
+                    code: formData.code,
+                    description: formData.description,
+                    type: formData.type,
+                    value: formData.value,
+                    status: formData.status,
+                  }
+                : code
+            )
+          );
+        }
       } else {
         const created = await billingApi.createDiscountCode({
           ...formData,
@@ -237,12 +257,13 @@ export default function DiscountManagementPage() {
                     <TableCell>Type</TableCell>
                     <TableCell align="right">Value</TableCell>
                     <TableCell>Status</TableCell>
+                    <TableCell align="right">Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {hiddenCodes.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={5} align="center">
+                      <TableCell colSpan={6} align="center">
                         No hidden codes
                       </TableCell>
                     </TableRow>
@@ -259,6 +280,11 @@ export default function DiscountManagementPage() {
                         {discount.type === 'percent' ? `${discount.value}%` : `₹${discount.value}`}
                       </TableCell>
                       <TableCell>{discount.status}</TableCell>
+                      <TableCell align="right">
+                        <IconButton onClick={() => handleEdit(discount)}>
+                          <Iconify icon="eva:edit-fill" />
+                        </IconButton>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
