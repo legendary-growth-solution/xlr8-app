@@ -195,12 +195,18 @@ export default function UserManagementPage() {
     };
   };
 
+  const requestId = useRef(0);
+  const skipPageEffect = useRef(false);
+
   const fetchUsers = async (resetPage = false) => {
+    requestId.current += 1;
+    const thisRequest = requestId.current;
     try {
       setLoading(true);
 
       const currentPage = resetPage ? 1 : page;
       if (resetPage) {
+        if (page !== 1) skipPageEffect.current = true;
         setPage(1);
       }
 
@@ -210,13 +216,15 @@ export default function UserManagementPage() {
         search: currentSearch.current,
       });
 
+      if (thisRequest !== requestId.current) return;
       setUsers(response.users);
       setTotalPages(response?.pagination?.totalPages);
     } catch (error) {
+      if (thisRequest !== requestId.current) return;
       console.error('Error fetching users:', error);
       setUsers([]);
     } finally {
-      setLoading(false);
+      if (thisRequest === requestId.current) setLoading(false);
     }
   };
 
@@ -322,7 +330,7 @@ export default function UserManagementPage() {
 
     searchTimeout.current = setTimeout(() => {
       fetchUsers(true); // This will now use the current search value
-    }, 500);
+    }, 300);
   };
 
   // Clean up effect
@@ -338,6 +346,10 @@ export default function UserManagementPage() {
 
   // Pagination effect - only trigger if not from search
   useEffect(() => {
+    if (skipPageEffect.current) {
+      skipPageEffect.current = false;
+      return;
+    }
     if (users.length > 0) {
       fetchUsers(false);
     }
