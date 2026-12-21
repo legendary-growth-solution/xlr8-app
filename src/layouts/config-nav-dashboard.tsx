@@ -105,6 +105,11 @@ const navConfig = [
     icon: <Iconify icon="solar:gallery-bold-duotone" />,
   },
   {
+    title: 'Staff Management',
+    path: '/staff',
+    icon: <Iconify icon="solar:shield-user-bold-duotone" />,
+  },
+  {
     title: 'Logout',
     path: '/logout',
     icon: <Iconify icon="solar:logout-2-bold-duotone" />,

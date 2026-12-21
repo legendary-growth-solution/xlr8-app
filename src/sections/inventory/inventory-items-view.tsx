@@ -1,3 +1,4 @@
+import { authHeaders } from 'src/services/api/api-client';
 import { LoadingButton } from '@mui/lab';
 import {
   Box,
@@ -62,7 +63,7 @@ export default function InventoryItemsView() {
         ...(showLowStock && { is_low_stock: 'true' }),
       });
 
-      const response = await fetch(`${API_ENDPOINTS.INVENTORY.ITEMS.LIST}?${params}`);
+      const response = await fetch(`${API_ENDPOINTS.INVENTORY.ITEMS.LIST}?${params}`, { headers: authHeaders() });
       const data: InventoryItemsResponse = await response.json();
       setItems(data.items);
       setTotalItems(data.pagination.totalItems);
@@ -82,7 +83,7 @@ export default function InventoryItemsView() {
 
       const response = await fetch(API_ENDPOINTS.INVENTORY.ITEMS.CREATE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
 
@@ -112,7 +113,7 @@ export default function InventoryItemsView() {
 
       const response = await fetch(API_ENDPOINTS.INVENTORY.ITEMS.UPDATE(selectedItem.id), {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
 
@@ -138,6 +139,7 @@ export default function InventoryItemsView() {
       setDeleteLoading(true);
       const response = await fetch(API_ENDPOINTS.INVENTORY.ITEMS.DELETE(id), {
         method: 'DELETE',
+        headers: authHeaders(),
       });
   
       if (!response.ok) {
@@ -181,7 +183,7 @@ export default function InventoryItemsView() {
 
       const response = await fetch(API_ENDPOINTS.INVENTORY.ITEMS.UPDATE_QUANTITY(itemId), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity, operation, remarks }),
       });
 

@@ -74,8 +74,8 @@ export function AccountPopover({ data = [], sx, ...other }: AccountPopoverProps)
         }}
         {...other}
       >
-        <Avatar src={user?.photoURL} alt={user?.displayName} sx={{ width: 1, height: 1 }}>
-          {user?.displayName?.charAt(0).toUpperCase()}
+        <Avatar alt={user?.username} sx={{ width: 1, height: 1 }}>
+          {user?.username.charAt(0).toUpperCase()}
         </Avatar>
       </IconButton>
 

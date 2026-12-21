@@ -68,7 +68,11 @@ export function InlineUserSearch({
     };
   }, [searchQuery]);
 
+  const latestRequest = useRef(0);
+
   const searchUsers = async (query: string) => {
+    latestRequest.current += 1;
+    const thisRequest = latestRequest.current;
     try {
       setLoading(true);
       const response = await userApi.list({
@@ -76,14 +80,16 @@ export function InlineUserSearch({
         page: 1,
         pageSize: 10,
       });
+      if (thisRequest !== latestRequest.current) return;
       setUsers(response.users || []);
       setOpen(true);
     } catch (error) {
+      if (thisRequest !== latestRequest.current) return;
       console.error('Error searching users:', error);
       setUsers([]);
       setOpen(false);
     } finally {
-      setLoading(false);
+      if (thisRequest === latestRequest.current) setLoading(false);
     }
   };
 

@@ -19,7 +19,7 @@ import {
   UserRaceStatus,
 } from 'src/types/session';
 import { api } from 'src/api/api';
-import axios from 'axios';
+import { apiClient as axios } from 'src/services/api/api-client';
 import { apiEndpoints } from 'src/api/apiEndpoints';
 import LiveLeaderboard from './live-leaderboard';
 

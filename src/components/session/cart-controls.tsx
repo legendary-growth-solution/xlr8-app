@@ -21,7 +21,7 @@ import { Iconify } from 'src/components/iconify';
 import { LoadingButton } from '@mui/lab';
 import { ConfirmDialog } from 'src/components/dialog/confirm-dialog';
 import { User, UserRaceStatus, Cart } from 'src/types/session';
-import axios from 'axios';
+import { apiClient as axios } from 'src/services/api/api-client';
 import { API_ENDPOINTS } from 'src/services/api/endpoints';
 import { showToast } from '../toast';
 import { DisqualifyDialog } from './disqualify-dialog';

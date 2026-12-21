@@ -1,98 +1,76 @@
-import { createContext, useContext, useCallback, useMemo, useState, useEffect } from 'react';
-import { useRouter } from 'src/routes/hooks';
-import { mainApi } from 'src/services/api/main.api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-interface User {
-  id?: string;
-  email?: string;
-  displayName?: string;
-  photoURL?: string;
-  role?: string;
-}
+import { authExpiredEvent } from 'src/services/api/api-client';
+import { StaffAccount, staffApi } from 'src/services/api/staff.api';
 
 interface AuthContextType {
-  user: User | null;
-  login: (code: string) => Promise<void>;
-  logout: () => Promise<void>;
+  user: StaffAccount | null;
+  loading: boolean;
   isAuthenticated: boolean;
+  login: (identifier: string, password: string) => Promise<void>;
+  changePassword: (current: string, next: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const router = useRouter();
-
-  const login = useCallback(async (code: string) => {
-    try {
-      const data = await mainApi.validateCode(code);
-      localStorage.setItem('accessToken', data.access_token);
-      localStorage.setItem('refreshToken', data.refresh_token);
-      localStorage.setItem('user', JSON.stringify({role: data.role}));
-    } catch (error) {
-      console.error('Login failed:', error);
-      throw error;
-    }
-  }, []);
+  const [user, setUser] = useState<StaffAccount | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const logout = useCallback(async () => {
-    try {
-      console.log('Logout');
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      router.push('/auth');
-    } catch (error) {
-      console.error('Logout failed:', error);
-      throw error;
-    }
-  }, [router]);
-
-  const checkAuth = useCallback(async () => {
-    const userStr = localStorage.getItem('user');
-    const accessToken = localStorage.getItem('accessToken')
-
-    if (!!userStr && !!accessToken) {
-      return true;
-    }
-    return false;
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    setUser(null);
   }, []);
 
-  const user = useMemo(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      return JSON.parse(userStr);
-    }
-    return null;
+  const login = useCallback(async (identifier: string, password: string) => {
+    const data = await staffApi.login(identifier, password);
+    localStorage.setItem('accessToken', data.access_token);
+    setUser(data.user);
+  }, []);
+
+  const changePassword = useCallback(async (current: string, next: string) => {
+    const data = await staffApi.changePassword(current, next);
+    localStorage.setItem('accessToken', data.access_token);
+    setUser(data.user);
   }, []);
 
   useEffect(() => {
-    const checkAuthStatus = async () => {
-      const authStatus = await checkAuth();
-      setIsAuthenticated(authStatus);
+    const controller = new AbortController();
+    const onExpired = () => { logout(); };
+    window.addEventListener(authExpiredEvent, onExpired);
+
+    async function restore() {
+      try {
+        if (localStorage.getItem('accessToken')) {
+          const account = await staffApi.me(controller.signal);
+          if (!controller.signal.aborted) setUser(account);
+        }
+      } catch {
+        if (!controller.signal.aborted) setUser(null);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    restore();
+    return () => {
+      controller.abort();
+      window.removeEventListener(authExpiredEvent, onExpired);
     };
-    checkAuthStatus();
-  }, [checkAuth]);
+  }, [logout]);
 
-  const contextValue = useMemo(
-    () => ({
-      user,
-      login,
-      logout,
-      isAuthenticated,
-    }),
-    [user, login, logout, isAuthenticated]
-  );
+  const value = useMemo(() => ({
+    user, loading, isAuthenticated: Boolean(user), login, logout, changePassword,
+  }), [user, loading, login, logout, changePassword]);
 
-  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
-} 
+}

@@ -1,3 +1,4 @@
+import { useAuth } from 'src/hooks/use-auth';
 import type { Plan } from 'src/types/session';
 import type { Booking } from 'src/types/booking';
 import type { TimeSlot } from 'src/types/bookings';
@@ -80,6 +81,8 @@ const CONVERSION_STEPS = [
 type BookingFilter = 'default' | 'paid' | 'failed' | 'paid_not_completed' | 'completed';
 
 export default function BookingsPage() {
+  const { user: staff } = useAuth();
+  const isManager = staff?.permissions.includes('all');
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -657,14 +660,16 @@ export default function BookingsPage() {
                 </Button>
               </span>
             </Tooltip>
-            <IconButton
-              color="error"
-              size="small"
-              onClick={() => setDeleteBookingId(booking_id)}
-              disabled={booking.is_completed}
-            >
-              <Iconify icon="eva:trash-2-outline" />
-            </IconButton>
+            {isManager && (
+              <IconButton
+                color="error"
+                size="small"
+                onClick={() => setDeleteBookingId(booking_id)}
+                disabled={booking.is_completed}
+              >
+                <Iconify icon="eva:trash-2-outline" />
+              </IconButton>
+            )}
           </Stack>
         </TableCell>
       </TableRow>
@@ -688,14 +693,16 @@ export default function BookingsPage() {
           <Stack direction="row" spacing={2}>
             {selectedBookings.length > 0 && (
               <>
-                <Button
-                  variant="contained"
-                  color="error"
-                  onClick={bulkDeleteDialog.onTrue}
-                  startIcon={<Iconify icon="eva:trash-2-fill" />}
-                >
-                  Delete ({selectedBookings.length})
-                </Button>
+                {isManager && (
+                  <Button
+                    variant="contained"
+                    color="error"
+                    onClick={bulkDeleteDialog.onTrue}
+                    startIcon={<Iconify icon="eva:trash-2-fill" />}
+                  >
+                    Delete ({selectedBookings.length})
+                  </Button>
+                )}
                 <Button
                   variant="contained"
                   color="success"

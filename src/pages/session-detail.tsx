@@ -1,3 +1,4 @@
+import { useAuth } from 'src/hooks/use-auth';
 import { Box, Button, Card, Grid, Stack, Typography } from '@mui/material';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -12,6 +13,8 @@ import LiveLeaderboard from './live-leaderboard';
 
 
 export default function SessionDetailPage() {
+  const { user: staff } = useAuth();
+  const isManager = staff?.permissions.includes('all');
   const { id } = useParams();
   const [reviewConfirmation, setReviewConfirmation] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -114,12 +117,14 @@ export default function SessionDetailPage() {
             >
               Lap Data
             </Button>
-            <Button
-              variant="contained"
-              onClick={() => setReviewConfirmation(true)}
-            >
-              Send Review Link
-            </Button>
+            {isManager && (
+              <Button
+                variant="contained"
+                onClick={() => setReviewConfirmation(true)}
+              >
+                Send Review Link
+              </Button>
+            )}
           </Stack>
         </Stack>
 
@@ -154,7 +159,7 @@ export default function SessionDetailPage() {
         {!session?.active && session?.groups && session.groups.length > 0 && (
           <>
             <Typography variant="h6" sx={{ mb: 3, mt: 5 }}>
-              Groups & Billing
+              {isManager ? 'Groups & Billing' : 'Groups'}
             </Typography>
             <Grid container spacing={3} sx={{ mb: 3 }}>
               {session.groups.map((group) => (

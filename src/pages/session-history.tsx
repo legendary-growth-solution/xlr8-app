@@ -7,7 +7,7 @@ import { Iconify } from 'src/components/iconify';
 import { useNavigate } from 'react-router-dom';
 import ExportMenu from 'src/components/export/ExportMenu';
 import { showToast } from 'src/components/toast';
-import axios from 'axios';
+import { apiClient as axios } from 'src/services/api/api-client';
 import { apiEndpoints } from 'src/api/apiEndpoints';
 
 export default function SessionHistoryPage() {

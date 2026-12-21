@@ -1,55 +1,37 @@
-import axios, { AxiosInstance } from 'axios';
+import axios from 'axios';
 import { BASE_URL } from './endpoints';
 
-export const createApiClient = (): AxiosInstance => {
-  const api = axios.create({
-    baseURL: BASE_URL
+export const authExpiredEvent = 'staff-auth-expired';
+
+export function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem('accessToken');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export const createApiClient = () => {
+  const api = axios.create({ baseURL: BASE_URL });
+
+  api.interceptors.request.use((config) => {
+    if (config.url !== '/api/auth/login') {
+      config.headers.set(authHeaders());
+    }
+    return config;
   });
 
-  api.interceptors.request.use(
-    (config) => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-      return config;
-    },
-    (error) => Promise.reject(error)
-  );
-
-  api.interceptors.response.use(
-    (response) => response,
-    async (error) => {
-      const originalRequest = error.config;
-
-      if (error.response?.status === 401 && !originalRequest._retry) {
-        originalRequest._retry = true;
-
-        try {
-          const refreshToken = localStorage.getItem('refreshToken');
-          const response = await axios.post('/api/auth/refresh-token', {
-            refresh_token: refreshToken
-          });
-
-          const { access_token } = response.data;
-          localStorage.setItem('accessToken', access_token);
-
-          originalRequest.headers.Authorization = `Bearer ${access_token}`;
-          return await axios(originalRequest);
-        } catch (err) {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('userRole');
-          window.location.href = '/auth';
-          return Promise.reject(error);
-        }
-      }
-
-      return Promise.reject(error);
+  api.interceptors.response.use(undefined, (error) => {
+    if (
+      [401, 422].includes(error.response?.status) &&
+      error.config?.headers?.Authorization &&
+      error.config.headers.Authorization === authHeaders().Authorization &&
+      (error.response.status === 401 || error.config.url === '/api/auth/me')
+    ) {
+      localStorage.removeItem('accessToken');
+      window.dispatchEvent(new Event(authExpiredEvent));
     }
-  );
+    return Promise.reject(error);
+  });
 
   return api;
 };
 
-export const apiClient = createApiClient(); 
+export const apiClient = createApiClient();

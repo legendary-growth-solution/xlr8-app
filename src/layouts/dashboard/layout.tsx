@@ -1,3 +1,5 @@
+import { useAuth } from 'src/hooks/use-auth';
+import { canAccessPath } from 'src/routes/staff-access';
 import type { Theme, SxProps, Breakpoint } from '@mui/material/styles';
 
 import { useState } from 'react';
@@ -33,6 +35,8 @@ export type DashboardLayoutProps = {
 };
 
 export function DashboardLayout({ sx, children, header }: DashboardLayoutProps) {
+  const { user } = useAuth();
+  const navigation = user ? navConfig.filter(({ path }) => canAccessPath(user, path)) : [];
   const theme = useTheme();
 
   const [navOpen, setNavOpen] = useState(false);
@@ -70,7 +74,7 @@ export function DashboardLayout({ sx, children, header }: DashboardLayoutProps) 
                   }}
                 />
                 <NavMobile
-                  data={navConfig as any}
+                  data={navigation}
                   open={navOpen}
                   onClose={() => setNavOpen(false)}
                 />
@@ -84,7 +88,7 @@ export function DashboardLayout({ sx, children, header }: DashboardLayoutProps) 
        * Sidebar
        *************************************** */
       sidebarSection={
-        <NavDesktop data={navConfig as any} layoutQuery={layoutQuery} />
+        <NavDesktop data={navigation} layoutQuery={layoutQuery} />
       }
       /** **************************************
        * Footer

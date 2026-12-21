@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { apiClient as axios } from 'src/services/api/api-client';
 import { apiEndpoints } from './apiEndpoints';
 
 export const api = {

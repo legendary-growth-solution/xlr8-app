@@ -1,36 +1,12 @@
-import { ReactNode, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
 import LoadingScreen from 'src/components/loading-screen/LoadingScreen';
+import { useAuth } from 'src/hooks/use-auth';
+import ChangePasswordPage from 'src/pages/change-password';
 
-interface Props {
-  children: ReactNode;
+export default function AuthGuard({ children }: { children: ReactNode }) {
+  const { loading, isAuthenticated, user } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (user?.must_change_password) return <ChangePasswordPage />;
+  return isAuthenticated ? <>{children}</> : <Navigate to="/auth" replace />;
 }
-
-export default function AuthGuard({ children }: Props) {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
-
-  useEffect(() => {
-    checkAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
-
-  const checkAuth = () => {
-    const accessToken = localStorage.getItem('accessToken');
-    
-    if (!accessToken) {
-      navigate('/auth', { replace: true });
-      return;
-    }
-    
-    setAuthenticated(true);
-    setLoading(false);
-  };
-
-  if (loading) {
-    return <LoadingScreen />;
-  }
-
-  return authenticated ? <>{children}</> : null;
-} 

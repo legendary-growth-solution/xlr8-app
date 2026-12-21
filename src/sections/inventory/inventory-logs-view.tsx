@@ -1,3 +1,4 @@
+import { authHeaders } from 'src/services/api/api-client';
 import {
   Box,
   Card,
@@ -42,7 +43,7 @@ export default function InventoryLogsView() {
         ...dateParams
       });
 
-      const response = await fetch(`${API_ENDPOINTS.INVENTORY.LOGS}?${params}`);
+      const response = await fetch(`${API_ENDPOINTS.INVENTORY.LOGS}?${params}`, { headers: authHeaders() });
       const data: InventoryLogsResponse = await response.json();
       setLogs(data.logs);
       setTotalItems(data.pagination.totalItems);

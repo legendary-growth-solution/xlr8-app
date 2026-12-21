@@ -1,3 +1,4 @@
+import { useAuth } from 'src/hooks/use-auth';
 import { LoadingButton } from '@mui/lab';
 import {
   Alert,
@@ -27,6 +28,8 @@ import { formatLapTime } from 'src/utils/timeFormatter';
 import { HighlightedText } from 'src/components/common/HighlightedText';
 
 export default function UserManagementPage() {
+  const { user: staff } = useAuth();
+  const isManager = staff?.permissions.includes('all');
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -195,12 +198,18 @@ export default function UserManagementPage() {
     };
   };
 
+  const requestId = useRef(0);
+  const skipPageEffect = useRef(false);
+
   const fetchUsers = async (resetPage = false) => {
+    requestId.current += 1;
+    const thisRequest = requestId.current;
     try {
       setLoading(true);
 
       const currentPage = resetPage ? 1 : page;
       if (resetPage) {
+        if (page !== 1) skipPageEffect.current = true;
         setPage(1);
       }
 
@@ -210,13 +219,15 @@ export default function UserManagementPage() {
         search: currentSearch.current,
       });
 
+      if (thisRequest !== requestId.current) return;
       setUsers(response.users);
       setTotalPages(response?.pagination?.totalPages);
     } catch (error) {
+      if (thisRequest !== requestId.current) return;
       console.error('Error fetching users:', error);
       setUsers([]);
     } finally {
-      setLoading(false);
+      if (thisRequest === requestId.current) setLoading(false);
     }
   };
 
@@ -322,7 +333,7 @@ export default function UserManagementPage() {
 
     searchTimeout.current = setTimeout(() => {
       fetchUsers(true); // This will now use the current search value
-    }, 500);
+    }, 300);
   };
 
   // Clean up effect
@@ -338,6 +349,10 @@ export default function UserManagementPage() {
 
   // Pagination effect - only trigger if not from search
   useEffect(() => {
+    if (skipPageEffect.current) {
+      skipPageEffect.current = false;
+      return;
+    }
     if (users.length > 0) {
       fetchUsers(false);
     }
@@ -355,14 +370,16 @@ export default function UserManagementPage() {
           <Typography variant="h4">User Management</Typography>
 
           <Stack direction="row" spacing={2}>
-            <LoadingButton
-              variant="outlined"
-              loading={exportLoading}
-              startIcon={!exportLoading ? <Iconify icon="eva:download-fill" /> : undefined}
-              onClick={handleExportUsers}
-            >
-              Export User Data
-            </LoadingButton>
+            {isManager && (
+              <LoadingButton
+                variant="outlined"
+                loading={exportLoading}
+                startIcon={!exportLoading ? <Iconify icon="eva:download-fill" /> : undefined}
+                onClick={handleExportUsers}
+              >
+                Export User Data
+              </LoadingButton>
+            )}
 
             <Button
               variant="contained"
@@ -433,14 +450,16 @@ export default function UserManagementPage() {
                   <Button variant="outlined" size="small" onClick={() => handleOpenEdit(row)}>
                     Edit
                   </Button>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    color="error"
-                    onClick={() => handleOpenDelete(row)}
-                  >
-                    Delete
-                  </Button>
+                  {isManager && (
+                    <Button
+                      variant="contained"
+                      size="small"
+                      color="error"
+                      onClick={() => handleOpenDelete(row)}
+                    >
+                      Delete
+                    </Button>
+                  )}
                 </Stack>
               )}
             />

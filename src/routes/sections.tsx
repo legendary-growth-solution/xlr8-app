@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, useRoutes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { useAuth } from 'src/hooks/use-auth';
 
 import Box from '@mui/material/Box';
@@ -20,7 +20,11 @@ import { varAlpha } from 'src/theme/styles';
 import UserStatsPage from 'src/pages/user-stats';
 import UserHistoryPage from 'src/pages/user-history';
 
+import { canAccessPath, staffHome } from './staff-access';
+
 // ----------------------------------------------------------------------
+
+const StaffManagementPage = lazy(() => import('src/pages/staff-management'));
 
 export const HomePage = lazy(() => import('src/pages/home'));
 export const BlogPage = lazy(() => import('src/pages/blog'));
@@ -64,18 +68,18 @@ const renderFallback = (
   </Box>
 );
 
-const LogoutRoute = () => {
+function LogoutRoute() {
   const { logout } = useAuth();
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch (error) {
-      console.error(error);
-    }
-  };
-  handleLogout();
+  useEffect(() => { logout(); }, [logout]);
   return <Navigate to="/auth" replace />;
-};
+}
+
+function StaffOutlet() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  if (!user) return null;
+  return canAccessPath(user, pathname) ? <Outlet /> : <Navigate to={staffHome(user)} replace />;
+}
 
 export function Router() {
   return useRoutes([
@@ -96,7 +100,7 @@ export function Router() {
         <AuthGuard>
           <DashboardLayout>
             <Suspense fallback={renderFallback}>
-              <Outlet />
+              <StaffOutlet />
             </Suspense>
           </DashboardLayout>
         </AuthGuard>
@@ -107,6 +111,7 @@ export function Router() {
         { path: 'products', element: <ProductsPage /> },
         { path: 'blog', element: <BlogPage /> },
 
+        { path: 'staff', element: <StaffManagementPage /> },
         { path: 'users', element: <UserManagement /> },
         { path: 'users/create', element: <UserCreate /> },
         { path: 'users/:userId/stats', element: <UserStatsPage /> },

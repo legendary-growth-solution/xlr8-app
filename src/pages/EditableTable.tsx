@@ -14,7 +14,7 @@ import {
   TableRow,
   TextField,
 } from "@mui/material";
-import axios from "axios";
+import { apiClient as axios } from 'src/services/api/api-client';
 import React, { useEffect, useState } from "react";
 import { BASE_URL } from "src/services/api/endpoints";
 

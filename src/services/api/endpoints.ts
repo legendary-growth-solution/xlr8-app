@@ -12,9 +12,6 @@ const getWsUrl = (path: string) => {
 
 export const API_ENDPOINTS = {
   GENERATE_HASH: createEndpoint('/api/auth/generate-hash'),
-  AUTH: {
-    VALIDATE_CODE: createEndpoint('/validate-code'),
-  },
   SESSIONS: {
     LIST: createEndpoint('/api/sessions/'),
     HISTORY: createEndpoint('/api/sessions/history'),

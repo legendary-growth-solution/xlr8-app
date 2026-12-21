@@ -1,3 +1,4 @@
+import { useAuth } from 'src/hooks/use-auth';
 import { useState, useCallback, useEffect } from 'react';
 import { Card, Box, Stack, Typography, Button } from '@mui/material';
 import { Cart, Group, NewUser, Plan, UpdatingUser, User, UserRaceStatus } from 'src/types/session';
@@ -55,6 +56,8 @@ export function GroupCard({
   const [showManageUsers, setShowManageUsers] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [localGroup, setLocalGroup] = useState(group);
+  const { user: staff } = useAuth();
+  const canBill = staff?.permissions.includes('all');
   const [openBilling, setOpenBilling] = useState(false);
   const [billingData, setBillingData] = useState<BillingData>({
     discountAmount: 0,
@@ -305,15 +308,17 @@ export function GroupCard({
             </Button>
             )}
 
-            <Button
-              variant="contained"
-              color="secondary"
-              startIcon={<Iconify icon="solar:bill-list-bold" />}
-              onClick={handleGenerateBill}
-              disabled={localGroup.users.length === 0 || isDeleting}
-            >
-              {hasBillingData ? 'View' : 'Generate'} Bill
-            </Button>
+            {canBill && (
+              <Button
+                variant="contained"
+                color="secondary"
+                startIcon={<Iconify icon="solar:bill-list-bold" />}
+                onClick={handleGenerateBill}
+                disabled={localGroup.users.length === 0 || isDeleting}
+              >
+                {hasBillingData ? 'View' : 'Generate'} Bill
+              </Button>
+            )}
           </Stack>
         </Box>
       </Card>
@@ -346,22 +351,24 @@ export function GroupCard({
         sessionUsers={users as any}
       />
 
-      <BillingDialog
-        open={openBilling}
-        onClose={() => setOpenBilling(false)}
-        groupName={localGroup.name}
-        groupId={localGroup.group_id}
-        billingData={billingData}
-        onBillingDataChange={handleBillingDataChange}
-        onDownload={handleDownloadBill}
-        isGenerating={isGeneratingBill}
-        billGenError={billGenError}
-        loading={loadingBilling}
-        hasBillingData={hasBillingData}
-        fetchBillingData={getBillingData}
-        localGroupUsers={localGroup.users}
-        sessionId={sessionId}
-      />
+      {canBill && (
+        <BillingDialog
+          open={openBilling}
+          onClose={() => setOpenBilling(false)}
+          groupName={localGroup.name}
+          groupId={localGroup.group_id}
+          billingData={billingData}
+          onBillingDataChange={handleBillingDataChange}
+          onDownload={handleDownloadBill}
+          isGenerating={isGeneratingBill}
+          billGenError={billGenError}
+          loading={loadingBilling}
+          hasBillingData={hasBillingData}
+          fetchBillingData={getBillingData}
+          localGroupUsers={localGroup.users}
+          sessionId={sessionId}
+        />
+      )}
     </Box>
   );
 }
