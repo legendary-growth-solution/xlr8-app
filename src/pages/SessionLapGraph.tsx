@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Paper } from '@mui/material';
+import { Box, Paper, Typography } from '@mui/material';
 import { Chart } from 'src/components/chart';
 import { api } from 'src/api/api';
 import { SessionLapGraphSkeleton } from 'src/components/skeleton';
-import { formatTime } from 'src/sections/user/utils';
 
 interface Lap {
   id: string;
@@ -16,6 +15,30 @@ interface Lap {
   duration?: number;
 }
 
+// Lap durations are stored in hundredths of a second (2770 = 27.70s). Two-digit values
+// are whole seconds written without hundredths, so scale them like the backend does.
+// Returns real seconds as a number: do NOT round-trip through string formatting, because
+// dropped trailing zeros change the digit count and shift the value by 10x.
+const durationToSeconds = (duration: number): number => {
+  const normalized = duration >= 10 && duration < 100 ? duration * 100 : duration;
+  return Math.round(normalized) / 100;
+};
+
+// Keep the y-axis on the normal racing range so one stoppage or timing glitch
+// does not flatten everyone else. Values outside stay in the data (visible in the
+// tooltip and when zoomed out), they are just cut off by the axis.
+const getYRange = (seconds: number[]): { min: number; max: number } | null => {
+  if (!seconds.length) return null;
+  const sorted = [...seconds].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const normal = sorted.filter((s) => s >= median * 0.5 && s <= median * 2);
+  return {
+    min: Math.floor(Math.min(...normal) * 0.95),
+    max: Math.ceil(Math.max(...normal) * 1.05),
+  };
+};
+
 interface SessionLapGraphProps {
   sessionId: string;
 }
@@ -24,6 +47,8 @@ const SessionLapGraph: React.FC<SessionLapGraphProps> = ({ sessionId }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [chartData, setChartData] = useState<any[]>([]);
   const [lapNumbers, setLapNumbers] = useState<number[]>([]);
+  const [yRange, setYRange] = useState<{ min: number; max: number } | null>(null);
+  const [hiddenLaps, setHiddenLaps] = useState<number>(0);
 
   useEffect(() => {
     if (sessionId) {
@@ -49,11 +74,19 @@ const SessionLapGraph: React.FC<SessionLapGraphProps> = ({ sessionId }) => {
 
             const lapIndex = allLapNumbers.indexOf(lap.lap_number);
             if (lapIndex !== -1 && lap.duration) {
-              userLaps[lap.user_id].data[lapIndex] = formatTime(lap.duration / 1000);
+              userLaps[lap.user_id].data[lapIndex] = durationToSeconds(lap.duration);
             }
           });
 
           const series = Object.values(userLaps);
+          const allSeconds = series.flatMap((s: any) =>
+            s.data.filter((v: number | null) => typeof v === 'number')
+          ) as number[];
+          const range = getYRange(allSeconds);
+          setYRange(range);
+          setHiddenLaps(
+            range ? allSeconds.filter((v) => v < range.min || v > range.max).length : 0
+          );
           setChartData(series);
           setLoading(false);
         })
@@ -79,7 +112,12 @@ const SessionLapGraph: React.FC<SessionLapGraphProps> = ({ sessionId }) => {
     },
     stroke: {
       width: 3,
-      curve: 'smooth' as any,
+      // Straight segments: a smoothed spline overshoots and draws dips that are not in the data.
+      curve: 'straight' as any,
+    },
+    markers: {
+      size: 3,
+      hover: { size: 5 },
     },
     title: {
       text: 'Lap Times Comparison',
@@ -101,14 +139,15 @@ const SessionLapGraph: React.FC<SessionLapGraphProps> = ({ sessionId }) => {
       title: {
         text: 'Time (seconds)',
       },
-      min(min: number) {
-        return min * 0.95;
+      ...(yRange ? { min: yRange.min, max: yRange.max } : {}),
+      labels: {
+        formatter: (value: number) => value.toFixed(1),
       },
     },
     tooltip: {
       y: {
         formatter(value: string | number) {
-          return typeof value === 'number' ? `${value.toFixed(3)} seconds` : value;
+          return typeof value === 'number' ? `${value.toFixed(2)} seconds` : value;
         },
       },
     },
@@ -122,8 +161,24 @@ const SessionLapGraph: React.FC<SessionLapGraphProps> = ({ sessionId }) => {
       {loading ? (
         <SessionLapGraphSkeleton />
       ) : (
-        <Paper sx={{ p: 2, height: 'calc(100vh - 200px)' }}>
-          <Chart type="line" series={chartData} options={chartOptions} height="100%" />
+        <Paper
+          sx={{
+            p: 2,
+            height: 'calc(100vh - 200px)',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            <Chart type="line" series={chartData} options={chartOptions} height="100%" />
+          </Box>
+          {hiddenLaps > 0 && (
+            <Typography variant="caption" color="text.secondary" sx={{ pt: 1, flexShrink: 0 }}>
+              {hiddenLaps} lap{hiddenLaps > 1 ? 's' : ''} outside the normal range (stoppages or
+              timing glitches) are cut off the graph. Hover the line or use the Table view to see
+              them.
+            </Typography>
+          )}
         </Paper>
       )}
     </Box>
